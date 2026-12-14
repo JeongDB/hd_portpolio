@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>압연라인 전기 고장 분석 · 2024–2026</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f5f7fa; --surface:#ffffff; --ink:#0f1b2d; --sub:#55657a; --muted:#8a97a8; --line:#e3e8ef; --grid:#eef1f5;
+    --navy:#0b2545; --steel:#1f5fa8; --accent:#ff6b2c;
+    --y2024:#257de0; --y2025:#f47230; --y2026:#00b894;
+    --critical:#dc3c3d; --good:#0aac23;
+    --radius:14px; --shadow:0 1px 2px rgba(15,27,45,.05),0 6px 20px rgba(15,27,45,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;word-break:keep-all}
+  button,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+
+  /* header */
+  header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;gap:12px;height:62px}
+  .home{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;font-size:14px;transition:transform .08s,background .12s;flex:none}
+  .home:hover{background:var(--steel)}
+  .home:active{transform:scale(.95)}
+  .title{font-weight:800;letter-spacing:-.02em;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title small{font-weight:600;color:var(--sub);font-size:13px;margin-left:6px}
+  .tabs{margin-left:auto;display:flex;background:var(--bg);padding:4px;border-radius:12px;gap:2px;flex:none}
+  .tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:700;color:var(--sub);cursor:pointer;transition:all .1s}
+  .tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .tab:active{transform:scale(.95)}
+
+  main{padding:24px 0 60px}
+  .view{display:none}
+  .view.on{display:block}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .card .desc{font-size:13px;color:var(--sub);margin-top:2px}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+
+  .notice{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:#fff7e6;border:1px solid #fbd48a;color:#7a4b00;font-size:14px;font-weight:600;margin-bottom:16px}
+  .notice button{margin-left:auto;flex:none}
+  .empty{padding:48px 20px;text-align:center;color:var(--sub)}
+  .empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+  .empty .row{justify-content:center;margin-top:16px}
+
+  /* filter row */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{border:0;background:transparent;padding:7px 14px;border-radius:7px;font-weight:700;color:var(--sub);cursor:pointer;transition:all .1s}
+  .seg button.on{background:var(--navy);color:#fff}
+  .seg button:active{transform:scale(.94)}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;user-select:none;transition:all .1s}
+  .chip:active{transform:scale(.94)}
+  .chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .chip.off{opacity:.45}
+  .chip.off i{background:var(--muted)!important}
+  select.f{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;max-width:180px}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+  .kpi{position:relative;overflow:hidden}
+  .kpi .yr{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;margin-bottom:12px}
+  .kpi .yr i{width:12px;height:12px;border-radius:4px}
+  .kpi .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kpi .nums div small{display:block;font-size:12px;color:var(--sub);font-weight:600}
+  .kpi .nums div b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .kpi .nums div b span{font-size:13px;color:var(--sub);font-weight:600;margin-left:2px}
+  .kpi .delta{font-size:12px;font-weight:700;color:var(--sub);margin-top:2px;display:block}
+  .kpi .delta.up{color:var(--critical)}
+  .kpi .delta.down{color:#08801b}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .full{margin-bottom:16px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px}
+  .chart{width:100%;position:relative}
+  .chart svg{display:block;width:100%;overflow:visible}
+  svg text{font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif}
+  .ax{fill:var(--sub);font-size:12px}
+  .gl{stroke:var(--grid);stroke-width:1}
+  .base{stroke:#c9d2de;stroke-width:1}
+  .hit{fill:transparent;cursor:default}
+  .row:hover .hl,.col:hover .hl{opacity:1}
+  .hl{opacity:0;transition:opacity .08s}
+  .col .xh{stroke:#9aa7b8;stroke-width:1;stroke-dasharray:3 3}
+
+  /* tooltip */
+  #tip{position:fixed;z-index:100;pointer-events:none;background:#0f1b2d;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;transition:opacity .08s;max-width:260px}
+  #tip.show{opacity:1}
+  #tip b{display:block;margin-bottom:4px;font-size:13px}
+  #tip .r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #tip .r span:first-child{display:inline-flex;align-items:center;gap:6px;color:#c6cfdb}
+  #tip i{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+  /* tables */
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  th{background:#f8fafc;font-weight:700;color:var(--sub);position:sticky;top:0;z-index:1}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  td.wrap-t{white-space:normal;min-width:160px;max-width:280px}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#f8fafc}
+  tr.editing{background:#fff4ec!important}
+  tfoot td{font-weight:800;background:#f8fafc}
+
+  /* form */
+  .form{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .fld label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:5px}
+  .fld label em{color:var(--accent);font-style:normal}
+  .fld input,.fld textarea,.fld select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:border-color .1s,box-shadow .1s}
+  .fld input:focus,.fld textarea:focus,.fld select:focus{outline:0;border-color:var(--steel);box-shadow:0 0 0 3px rgba(31,95,168,.15)}
+  .fld textarea{resize:vertical;min-height:42px}
+  .span2{grid-column:span 2}
+  .fld.err input{border-color:var(--critical)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:10px;font-weight:700;cursor:pointer;transition:transform .07s,background .12s;white-space:nowrap}
+  .btn:hover{background:#f3f6fa}
+  .btn:active{transform:scale(.95)}
+  .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.pri:hover{background:#ff5a14}
+  .btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn.dark:hover{background:var(--steel)}
+  .btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+  .btn.danger{color:var(--critical)}
+  .btn.danger:hover{background:#fdecec}
+  .mode-badge{display:none;font-size:12px;font-weight:800;color:var(--accent);background:#fff1ea;padding:4px 10px;border-radius:999px}
+  .editing-mode .mode-badge{display:inline-block}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:16px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar input[type=search]{flex:1;min-width:160px;padding:9px 12px;border:1px solid var(--line);border-radius:10px}
+  .count-pill{font-size:12px;font-weight:700;color:var(--sub);background:var(--bg);padding:4px 10px;border-radius:999px}
+
+  dialog{border:0;border-radius:16px;padding:0;max-width:640px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(15,27,45,.45)}
+  .dlg{padding:22px}
+  .dlg h3{font-size:17px;margin-bottom:6px}
+  .dlg p{font-size:13px;color:var(--sub);margin-bottom:12px}
+  .dlg textarea{width:100%;min-height:200px;padding:12px;border:1px solid var(--line);border-radius:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .dlg code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:12px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;font-size:14px;transition:all .18s;z-index:200;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    .kpis{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .form{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 14px}
+    header .wrap{height:auto;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+    .title{order:3;width:100%;font-size:16px}
+    .tabs{margin-left:auto}
+    .tab{padding:7px 11px}
+    .form{grid-template-columns:1fr}
+    .span2{grid-column:auto}
+    .card{padding:16px}
+    .kpi .nums div b{font-size:19px}
+    select.f{max-width:140px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="home" href="https://jeongdb.github.io/hd_portpolio/index.html" title="https://jeongdb.github.io/hd_portpolio/index.html">← 메인으로</a>
+    <div class="title">전기 고장 분석<small>압연라인 · 2024–2026</small></div>
+    <div class="tabs">
+      <button class="tab on" data-view="dash">📊 대시보드</button>
+      <button class="tab" data-view="data">✏️ 데이터 입력</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view on" id="view-dash">
+    <div id="sampleNotice" class="notice" hidden><span>⚠️ 지금 보이는 데이터는 화면 확인용 <u>샘플(가상) 데이터</u>입니다. 실제 고장 내역을 입력하면 자동으로 지워집니다.</span>
+      <button class="btn sm" id="clearSample">샘플 지우기</button></div>
+
+    <div id="dashEmpty" class="card empty" hidden>
+      <b>아직 입력된 고장 데이터가 없습니다</b>
+      [데이터 입력] 탭에서 고장 내역을 입력하거나 엑셀 데이터를 붙여넣으세요.
+      <div class="row">
+        <button class="btn pri" data-goto="data">데이터 입력하기</button>
+        <button class="btn" id="loadSample">샘플 데이터로 미리보기</button>
+      </div>
+    </div>
+
+    <div id="dashBody">
+      <div class="filters">
+        <div class="seg" id="metricSeg">
+          <button class="on" data-m="count">건수</button>
+          <button data-m="time">시간</button>
+        </div>
+        <div id="yearChips" class="row"></div>
+        <select class="f" id="fEquip"><option value="">설비 전체</option></select>
+        <select class="f" id="fElem"><option value="">요소 전체</option></select>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h2>연도별 고장 건수</h2><div class="desc">단위: 건</div></div></div>
+          <div class="chart" id="cYearCount"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>연도별 고장 시간</h2><div class="desc">단위: 시간(h)</div></div></div>
+          <div class="chart" id="cYearTime"></div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <div class="card-head"><div><h2>월별 추이</h2><div class="desc mdesc"></div></div><div class="legend" id="lgMonth"></div></div>
+        <div class="chart" id="cMonth"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h2>요소별 고장</h2><div class="desc mdesc"></div></div><div class="legend lgYears"></div></div>
+          <div class="chart" id="cElem"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>설비별 고장</h2><div class="desc mdesc"></div></div><div class="legend lgYears"></div></div>
+          <div class="chart" id="cEquip"></div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <div class="card-head"><div><h2>설비 × 요소 매트릭스</h2><div class="desc" id="hmDesc"></div></div></div>
+        <div class="chart" id="cHeat"></div>
+      </div>
+
+      <div class="card full">
+        <div class="card-head">
+          <div><h2>집계표</h2><div class="desc">그래프의 수치를 표로 확인합니다 (건 / 시간 h)</div></div>
+          <div class="seg" id="pivotSeg"><button class="on" data-p="elem">요소별</button><button data-p="equip">설비별</button></div>
+        </div>
+        <div class="tbl-wrap" id="pivot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section class="view" id="view-data">
+    <div class="layout">
+      <div class="card" id="formCard">
+        <div class="card-head">
+          <div><h2>고장 내역 입력 <span class="mode-badge">수정 중</span></h2><div class="desc">2024년 1월 1일 ~ 2026년 12월 31일 범위의 고장을 입력합니다.</div></div>
+        </div>
+        <form id="form" class="form" autocomplete="off" novalidate>
+          <div class="fld"><label>발생일자 <em>*</em></label><input type="date" name="date" min="2024-01-01" max="2026-12-31" required></div>
+          <div class="fld"><label>설비 <em>*</em></label><input name="equip" list="dlEquip" placeholder="예: 사상압연기(FM)" required></div>
+          <div class="fld"><label>요소 <em>*</em></label><input name="elem" list="dlElem" placeholder="예: 모터" required></div>
+          <div class="fld"><label>고장시간 (분) <em>*</em></label><input type="number" name="min" min="0" step="1" inputmode="numeric" placeholder="예: 45" required></div>
+          <div class="fld span2"><label>고장 내용</label><textarea name="desc" rows="2" placeholder="현상, 원인 등"></textarea></div>
+          <div class="fld span2"><label>조치 내용</label><textarea name="action" rows="2" placeholder="조치 사항, 교체 부품 등"></textarea></div>
+          <div class="row" style="grid-column:1/-1">
+            <button type="submit" class="btn pri" id="submitBtn">+ 추가</button>
+            <button type="button" class="btn" id="cancelBtn" hidden>취소</button>
+            <button type="reset" class="btn" id="resetForm">입력 지우기</button>
+          </div>
+        </form>
+        <datalist id="dlEquip"></datalist>
+        <datalist id="dlElem"></datalist>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2>고장 내역 목록 <span class="count-pill" id="cnt">0건</span></h2><div class="desc">행의 [수정]을 누르면 위 입력란에서 고칠 수 있습니다.</div></div>
+          <div class="row">
+            <button class="btn" id="pasteBtn">📋 엑셀 붙여넣기</button>
+            <label class="btn" style="cursor:pointer">📂 CSV 불러오기<input type="file" id="fileIn" accept=".csv,.txt,.json" hidden></label>
+            <button class="btn" id="exportCsv">⬇ CSV 저장</button>
+            <button class="btn" id="exportJson">⬇ 백업(JSON)</button>
+            <button class="btn danger" id="clearAll">전체 삭제</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <select class="f" id="tYear"><option value="">전체 연도</option><option>2024</option><option>2025</option><option>2026</option></select>
+          <input type="search" id="tSearch" placeholder="설비·요소·내용 검색">
+        </div>
+        <div class="tbl-wrap" style="max-height:520px">
+          <table>
+            <thead><tr><th>발생일자</th><th>설비</th><th>요소</th><th class="n">시간(분)</th><th>고장 내용</th><th>조치 내용</th><th></th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="pasteDlg">
+  <div class="dlg">
+    <h3>엑셀 / CSV 붙여넣기</h3>
+    <p>엑셀에서 아래 순서의 열을 복사해 붙여넣으세요. 첫 줄이 제목이면 자동으로 건너뜁니다.<br>
+      <code>발생일자 · 설비 · 요소 · 고장시간(분) · 고장내용 · 조치내용</code><br>날짜 형식: 2025-03-14, 2025.03.14, 2025/3/14 모두 가능</p>
+    <textarea id="pasteArea" placeholder="2025-03-14	사상압연기(FM)	모터	45	베어링 과열	베어링 교체"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:flex-end">
+      <button class="btn" id="pasteCancel">닫기</button>
+      <button class="btn pri" id="pasteOk">추가하기</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'rolling-failure-data-v1';
+const YEARS = [2024, 2025, 2026];
+const YC = {2024:'#257de0', 2025:'#f47230', 2026:'#00b894'};   // 연도 색: 고정 순서
+const SEQ = ['#eef4fc','#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+const DEF_EQUIP = ['가열로','조압연기(RM)','사상압연기(FM)','런아웃테이블(ROT)','권취기(DC)','크롭시어','디스케일러','냉각설비'];
+const DEF_ELEM = ['모터','인버터/드라이브','PLC/제어','센서','엔코더','차단기/MCC','케이블/배선','솔레노이드/밸브','기타'];
+const MAX_CATS = 10;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 저장소 ---------- */
+let store = load();
+function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.items)) return d; }catch(e){} return {items:[], sample:false}; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(store)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ---------- 상태 ---------- */
+const st = { metric:'count', years:new Set(YEARS), equip:'', elem:'', pivot:'elem', editId:null };
+
+const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1700); };
+
+/* ---------- 탭 ---------- */
+function go(v){
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.view===v));
+  $$('.view').forEach(s => s.classList.toggle('on', s.id==='view-'+v));
+  if (v==='dash') renderDash();
+  window.scrollTo({top:0});
+}
+$$('.tab').forEach(t => t.addEventListener('click', () => go(t.dataset.view)));
+$$('[data-goto]').forEach(b => b.addEventListener('click', () => go(b.dataset.goto)));
+
+/* ---------- 공통 계산 ---------- */
+const yearOf = d => +String(d).slice(0,4);
+const val = (o, m=st.metric) => m==='count' ? o.c : o.t/60;
+const fmt = (v, m=st.metric) => m==='count' ? `${Math.round(v).toLocaleString()}건` : `${v.toFixed(1)}h`;
+const unit = (m=st.metric) => m==='count' ? '건수 (건)' : '고장시간 (h)';
+const blank = () => Object.fromEntries(YEARS.map(y => [y, {c:0,t:0}]));
+
+function filtered(){
+  return store.items.filter(r => (!st.equip || r.equip===st.equip) && (!st.elem || r.elem===st.elem));
+}
+function groupBy(list, keyFn){
+  const m = new Map();
+  for (const r of list){ const k = keyFn(r), y = yearOf(r.date); if (!YEARS.includes(y)) continue;
+    if (!m.has(k)) m.set(k, blank()); const o = m.get(k)[y]; o.c++; o.t += +r.min||0; }
+  return m;
+}
+function niceScale(max, n=4){
+  if (!(max>0)) return {max:n, step:1};
+  const raw = max/n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(k=>k*p).find(s => s*n >= max) || 10*p;
+  return {max: step*n, step};
+}
+const tickFmt = v => (Math.round(v*10)/10).toLocaleString();
+// 데이터 끝만 둥근 막대 (기준선 쪽은 평평)
+function vbar(x,y,w,h,r=4){ if(h<=0) return ''; r=Math.min(r,w/2,h); return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; }
+function hbar(x,y,w,h,r=4){ if(w<=0) return ''; r=Math.min(r,h/2,w); return `M${x},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h-r}Q${x+w},${y+h} ${x+w-r},${y+h}H${x}Z`; }
+const tipRows = (label, rows) => `<b>${esc(label)}</b>` + rows.map(([n,c,v]) => `<div class="r"><span>${c?`<i style="background:${c}"></i>`:''}${esc(n)}</span><span>${esc(v)}</span></div>`).join('');
+const tipAttr = html => `data-tip="${esc(html)}"`;
+const yearsOn = () => YEARS.filter(y => st.years.has(y));
+
+/* ---------- 필터 UI ---------- */
+function buildFilters(){
+  $('#yearChips').innerHTML = YEARS.map(y => `<span class="chip ${st.years.has(y)?'':'off'}" data-y="${y}" role="button" aria-pressed="${st.years.has(y)}"><i style="background:${YC[y]}"></i>${y}</span>`).join('');
+  const fill = (sel, key, all) => {
+    const vals = [...new Set(store.items.map(r=>r[key]))].sort((a,b)=>a.localeCompare(b,'ko'));
+    const cur = st[key];
+    sel.innerHTML = `<option value="">${all}</option>` + vals.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('');
+    if (cur && !vals.includes(cur)) st[key]='';
+  };
+  fill($('#fEquip'),'equip','설비 전체'); fill($('#fElem'),'elem','요소 전체');
+  const lg = yearsOn().map(y=>`<span><i style="background:${YC[y]}"></i>${y}</span>`).join('');
+  $$('.lgYears').forEach(e=>e.innerHTML=lg); $('#lgMonth').innerHTML = lg;
+  $$('.mdesc').forEach(e=>e.textContent = '단위: ' + unit());
+}
+$('#yearChips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return; const y = +c.dataset.y;
+  if (st.years.has(y)) { if (st.years.size===1) return toast('최소 1개 연도는 선택해야 합니다'); st.years.delete(y); } else st.years.add(y);
+  renderDash();
+});
+$('#metricSeg').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
+  st.metric=b.dataset.m; $$('#metricSeg button').forEach(x=>x.classList.toggle('on',x===b)); renderDash(); });
+$('#pivotSeg').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
+  st.pivot=b.dataset.p; $$('#pivotSeg button').forEach(x=>x.classList.toggle('on',x===b)); renderPivot(); });
+$('#fEquip').addEventListener('change', e => { st.equip=e.target.value; renderDash(); });
+$('#fElem').addEventListener('change', e => { st.elem=e.target.value; renderDash(); });
+
+/* ---------- 대시보드 ---------- */
+function renderDash(){
+  const has = store.items.length>0;
+  $('#dashEmpty').hidden = has; $('#dashBody').hidden = !has;
+  $('#sampleNotice').hidden = !(has && store.sample);
+  if (!has) return;
+  buildFilters();
+  const list = filtered();
+  renderKpis(list);
+  renderYearBars($('#cYearCount'), list, 'count');
+  renderYearBars($('#cYearTime'), list, 'time');
+  renderMonth(list);
+  renderHBars($('#cElem'), groupBy(list, r=>r.elem));
+  renderHBars($('#cEquip'), groupBy(list, r=>r.equip));
+  renderHeat(list);
+  renderPivot();
+}
+
+function renderKpis(list){
+  const g = groupBy(list, ()=>'all').get('all') || blank();
+  $('#kpis').innerHTML = YEARS.map((y,i) => {
+    const o = g[y], p = i ? g[YEARS[i-1]] : null;
+    const mttr = o.c ? o.t/o.c : 0;
+    const d = (cur, prev) => {
+      if (!p || !prev) return `<span class="delta">${p?'전년 데이터 없음':'기준 연도'}</span>`;
+      const pct = (cur-prev)/prev*100;
+      if (Math.abs(pct)<0.5) return `<span class="delta">– 전년과 동일</span>`;
+      return pct>0 ? `<span class="delta up">▲ ${pct.toFixed(0)}% 증가</span>` : `<span class="delta down">▼ ${Math.abs(pct).toFixed(0)}% 감소</span>`;
+    };
+    return `<div class="card kpi" style="${st.years.has(y)?'':'opacity:.5'}">
+      <div class="yr"><i style="background:${YC[y]}"></i>${y}년</div>
+      <div class="nums">
+        <div><small>고장 건수</small><b>${o.c.toLocaleString()}<span>건</span></b>${d(o.c, p&&p.c)}</div>
+        <div><small>고장 시간</small><b>${(o.t/60).toFixed(1)}<span>h</span></b>${d(o.t, p&&p.t)}</div>
+        <div><small>평균 복구</small><b>${Math.round(mttr)}<span>분/건</span></b>${d(mttr, p&&p.c?p.t/p.c:0)}</div>
+      </div></div>`;
+  }).join('');
+}
+
+function renderYearBars(el, list, m){
+  const g = groupBy(list, ()=>'all').get('all') || blank();
+  const ys = yearsOn();
+  const W = Math.max(el.clientWidth, 260), H = 220, L = 44, R = 10, T = 22, B = 28;
+  const pw = W-L-R, ph = H-T-B;
+  const {max, step} = niceScale(Math.max(...ys.map(y=>val(g[y],m))));
+  const band = pw/ys.length, bw = Math.min(64, band*0.5);
+  let s = '';
+  for (let v=0; v<=max+1e-9; v+=step){ const y = T+ph - v/max*ph;
+    s += `<line class="${v?'gl':'base'}" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ax" x="${L-8}" y="${y+4}" text-anchor="end">${tickFmt(v)}</text>`; }
+  ys.forEach((y,i) => {
+    const v = val(g[y],m), h = v/max*ph, x = L + band*i + (band-bw)/2, top = T+ph-h;
+    const tip = tipRows(`${y}년`, [['고장 건수','',`${g[y].c}건`],['고장 시간','',`${(g[y].t/60).toFixed(1)}h`],['평균 복구','',g[y].c?`${Math.round(g[y].t/g[y].c)}분/건`:'-']]);
+    s += `<g class="row" ${tipAttr(tip)}><rect class="hl" x="${L+band*i+4}" y="${T}" width="${band-8}" height="${ph}" fill="#f1f4f8" rx="6"/>
+      <path d="${vbar(x,top,bw,h)}" fill="${YC[y]}"/>
+      <text x="${x+bw/2}" y="${top-7}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f1b2d">${fmt(v,m)}</text>
+      <text class="ax" x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-weight="700">${y}</text>
+      <rect class="hit" x="${L+band*i}" y="${T}" width="${band}" height="${ph+B}"/></g>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="연도별 ${m==='count'?'고장 건수':'고장 시간'}">${s}</svg>`;
+}
+
+function renderMonth(list){
+  const el = $('#cMonth'), ys = yearsOn();
+  const data = Object.fromEntries(ys.map(y=>[y, Array.from({length:12},()=>({c:0,t:0}))]));
+  for (const r of list){ const y = yearOf(r.date); if (!data[y]) continue; const mo = +r.date.slice(5,7)-1; data[y][mo].c++; data[y][mo].t += +r.min||0; }
+  const W = Math.max(el.clientWidth, 300), H = 260, L = 44, R = 46, T = 14, B = 28;
+  const pw = W-L-R, ph = H-T-B;
+  const {max, step} = niceScale(Math.max(0, ...ys.flatMap(y=>data[y].map(o=>val(o)))));
+  const X = i => L + pw*(i+.5)/12, Y = v => T+ph - v/max*ph;
+  let s = '';
+  for (let v=0; v<=max+1e-9; v+=step) s += `<line class="${v?'gl':'base'}" x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${tickFmt(v)}</text>`;
+  for (let i=0;i<12;i++) if (W>480 || i%2===0) s += `<text class="ax" x="${X(i)}" y="${H-8}" text-anchor="middle">${i+1}월</text>`;
+  // 크로스헤어 + 툴팁 (월 단위 넓은 히트 영역)
+  for (let i=0;i<12;i++){
+    const tip = tipRows(`${i+1}월`, ys.map(y=>[`${y}`, YC[y], fmt(val(data[y][i]))]));
+    s += `<g class="col" ${tipAttr(tip)}><line class="xh hl" x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+ph}"/><rect class="hit" x="${L+pw*i/12}" y="${T}" width="${pw/12}" height="${ph}"/></g>`;
+  }
+  // 선 + 마커 (끝에 연도 직접 라벨)
+  const ends = [];
+  ys.forEach(y => {
+    const pts = data[y].map((o,i)=>[X(i), Y(val(o))]);
+    s += `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${YC[y]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+    s += pts.map(([x,yy]) => `<circle cx="${x}" cy="${yy}" r="4" fill="${YC[y]}" stroke="#fff" stroke-width="2" pointer-events="none"/>`).join('');
+    ends.push({y, py: pts[11][1]});
+  });
+  ends.sort((a,b)=>a.py-b.py); for (let i=1;i<ends.length;i++) if (ends[i].py-ends[i-1].py<14) ends[i].py = ends[i-1].py+14;
+  ends.forEach(e => s += `<text x="${X(11)+10}" y="${e.py+4}" font-size="12" font-weight="800" fill="#0f1b2d" pointer-events="none">${e.y}</text>`);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="월별 고장 추이">${s}</svg>`;
+}
+
+function topCats(map){
+  const ys = yearsOn();
+  let arr = [...map.entries()].map(([k,v]) => ({k, v, tot: ys.reduce((a,y)=>a+val(v[y]),0)})).sort((a,b)=>b.tot-a.tot);
+  if (arr.length > MAX_CATS){
+    const rest = arr.slice(MAX_CATS-1), o = blank();
+    rest.forEach(r => YEARS.forEach(y => { o[y].c += r.v[y].c; o[y].t += r.v[y].t; }));
+    arr = arr.slice(0, MAX_CATS-1).concat([{k:`기타 (${rest.length}개)`, v:o, tot: ys.reduce((a,y)=>a+val(o[y]),0)}]);
+  }
+  return arr;
+}
+
+function renderHBars(el, map){
+  const ys = yearsOn(), cats = topCats(map);
+  if (!cats.length){ el.innerHTML = '<div class="empty">해당 조건의 데이터가 없습니다</div>'; return; }
+  const W = Math.max(el.clientWidth, 260), L = W<420 ? 92 : 124, R = 52, T = 6, BH = 10, GAP = 2, PAD = 14;
+  const rowH = ys.length*BH + (ys.length-1)*GAP + PAD;
+  const H = T + rowH*cats.length + 24, pw = W-L-R;
+  const {max, step} = niceScale(Math.max(...cats.flatMap(c=>ys.map(y=>val(c.v[y])))));
+  const ph = rowH*cats.length;
+  let s = '';
+  for (let v=0; v<=max+1e-9; v+=step){ const x = L + v/max*pw;
+    s += `<line class="${v?'gl':'base'}" x1="${x}" x2="${x}" y1="${T}" y2="${T+ph}"/><text class="ax" x="${x}" y="${H-6}" text-anchor="middle">${tickFmt(v)}</text>`; }
+  cats.forEach((c,i) => {
+    const y0 = T + rowH*i;
+    const tip = tipRows(c.k, ys.map(y=>[`${y}`, YC[y], `${c.v[y].c}건 · ${(c.v[y].t/60).toFixed(1)}h`]));
+    const lbl = c.k.length > (W<420?7:10) ? c.k.slice(0, W<420?6:9)+'…' : c.k;
+    s += `<g class="row" ${tipAttr(tip)}><rect class="hl" x="0" y="${y0+2}" width="${W}" height="${rowH-4}" fill="#f1f4f8" rx="6"/>
+      <text x="${L-10}" y="${y0+rowH/2+4}" text-anchor="end" font-size="13" font-weight="600" fill="#0f1b2d">${esc(lbl)}</text>`;
+    ys.forEach((y,j) => { const v = val(c.v[y]), by = y0 + PAD/2 + j*(BH+GAP);
+      s += `<path d="${hbar(L, by, v/max*pw, BH)}" fill="${YC[y]}"/>`; });
+    // 행 합계만 직접 표기 (선택적 라벨)
+    s += `<text x="${L + Math.max(...ys.map(y=>val(c.v[y])))/max*pw + 6}" y="${y0+rowH/2+4}" font-size="12" font-weight="700" fill="#55657a">${fmt(c.tot)}</text>`;
+    s += `<rect class="hit" x="0" y="${y0}" width="${W}" height="${rowH}"/></g>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">${s}</svg>`;
+}
+
+function renderHeat(list){
+  const el = $('#cHeat'), ys = yearsOn();
+  const rows = topCats(groupBy(list, r=>r.equip)).map(c=>c.k);
+  const cols = topCats(groupBy(list, r=>r.elem)).map(c=>c.k);
+  $('#hmDesc').textContent = `${ys.join('·')}년 합계 · 단위: ${unit()} · 색이 진할수록 큼`;
+  const cell = {};
+  const keyR = r => rows.includes(r.equip) ? r.equip : rows.find(x=>x.startsWith('기타')) || r.equip;
+  const keyC = r => cols.includes(r.elem) ? r.elem : cols.find(x=>x.startsWith('기타')) || r.elem;
+  for (const r of list){ if (!st.years.has(yearOf(r.date))) continue; const k = keyR(r)+'\u0000'+keyC(r); (cell[k] ||= {c:0,t:0}); cell[k].c++; cell[k].t += +r.min||0; }
+  const mx = Math.max(0, ...Object.values(cell).map(o=>val(o)));
+  if (!rows.length || !mx){ el.innerHTML = '<div class="empty">해당 조건의 데이터가 없습니다</div>'; return; }
+  const W = Math.max(el.clientWidth, 300), L = W<420 ? 92 : 130, T = 54;
+  const cw = Math.max(38, (W-L)/cols.length), ch = 34, H = T + ch*rows.length + 4;
+  const SW = L + cw*cols.length;
+  let s = '';
+  cols.forEach((c,j) => { const lbl = c.length>6 ? c.slice(0,5)+'…' : c;
+    s += `<text x="${L+cw*j+cw/2}" y="${T-10}" font-size="12" font-weight="600" fill="#55657a" text-anchor="${cw<70?'start':'middle'}" ${cw<70?`transform="rotate(-35 ${L+cw*j+cw/2} ${T-10})"`:''}>${esc(lbl)}</text>`; });
+  rows.forEach((r,i) => {
+    const lbl = r.length>(W<420?7:10) ? r.slice(0,W<420?6:9)+'…' : r;
+    s += `<text x="${L-10}" y="${T+ch*i+ch/2+4}" text-anchor="end" font-size="13" font-weight="600" fill="#0f1b2d">${esc(lbl)}</text>`;
+    cols.forEach((c,j) => {
+      const o = cell[r+'\u0000'+c] || {c:0,t:0}, v = val(o);
+      const idx = v ? Math.min(SEQ.length-1, 1 + Math.floor(v/mx*(SEQ.length-1.001))) : 0;
+      const fill = v ? SEQ[idx] : '#f6f8fb';
+      const tip = tipRows(`${r} · ${c}`, [['고장 건수','',`${o.c}건`],['고장 시간','',`${(o.t/60).toFixed(1)}h`]]);
+      s += `<g ${tipAttr(tip)}><rect x="${L+cw*j+1}" y="${T+ch*i+1}" width="${cw-2}" height="${ch-2}" rx="5" fill="${fill}"/>`;
+      if (v) s += `<text x="${L+cw*j+cw/2}" y="${T+ch*i+ch/2+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${idx>=4?'#fff':'#0f1b2d'}" pointer-events="none">${st.metric==='count'?o.c:v.toFixed(1)}</text>`;
+      s += `</g>`;
+    });
+  });
+  el.innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${SW} ${H}" width="${SW}" height="${H}" style="min-width:${SW}px" role="img">${s}</svg></div>`;
+}
+
+function renderPivot(){
+  const list = filtered(), key = st.pivot;
+  const map = groupBy(list, r=>r[key]);
+  const arr = [...map.entries()].map(([k,v]) => ({k,v,tc:YEARS.reduce((a,y)=>a+v[y].c,0)})).sort((a,b)=>b.tc-a.tc);
+  const tot = blank(); arr.forEach(a=>YEARS.forEach(y=>{tot[y].c+=a.v[y].c; tot[y].t+=a.v[y].t;}));
+  const h = n => (n/60).toFixed(1);
+  const cells = v => YEARS.map(y=>`<td class="n">${v[y].c}</td><td class="n">${h(v[y].t)}</td>`).join('') +
+    `<td class="n"><b>${YEARS.reduce((a,y)=>a+v[y].c,0)}</b></td><td class="n"><b>${h(YEARS.reduce((a,y)=>a+v[y].t,0))}</b></td>`;
+  $('#pivot').innerHTML = `<table><thead>
+    <tr><th rowspan="2">${key==='elem'?'요소':'설비'}</th>${YEARS.map(y=>`<th class="n" colspan="2"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${YC[y]};margin-right:5px"></span>${y}</th>`).join('')}<th class="n" colspan="2">합계</th></tr>
+    <tr>${[...YEARS,'t'].map(()=>`<th class="n">건</th><th class="n">h</th>`).join('')}</tr></thead>
+    <tbody>${arr.map(a=>`<tr><td>${esc(a.k)}</td>${cells(a.v)}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계</td>${cells(tot)}</tr></tfoot></table>`;
+}
+
+/* ---------- 툴팁 ---------- */
+const tip = $('#tip');
+function showTip(e){
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t){ tip.classList.remove('show'); return; }
+  tip.innerHTML = t.getAttribute('data-tip'); tip.classList.add('show');
+  const x = e.clientX, y = e.clientY, r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = Math.max(8,left)+'px'; tip.style.top = Math.max(8,top)+'px';
+}
+document.addEventListener('pointermove', showTip);
+document.addEventListener('pointerdown', showTip);
+document.addEventListener('scroll', () => tip.classList.remove('show'), {passive:true});
+
+/* ---------- 입력 폼 ---------- */
+const form = $('#form');
+function refreshLists(){
+  const u = (key, def) => [...new Set([...def, ...store.items.map(r=>r[key])])].map(v=>`<option value="${esc(v)}">`).join('');
+  $('#dlEquip').innerHTML = u('equip', DEF_EQUIP); $('#dlElem').innerHTML = u('elem', DEF_ELEM);
+}
+function validate(d){
+  const bad = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date < '2024-01-01' || d.date > '2026-12-31') bad.push('date');
+  if (!d.equip) bad.push('equip');
+  if (!d.elem) bad.push('elem');
+  if (d.min === '' || isNaN(d.min) || +d.min < 0) bad.push('min');
+  return bad;
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(form);
+  const d = { date:f.get('date'), equip:f.get('equip').trim(), elem:f.get('elem').trim(), min:f.get('min'), desc:f.get('desc').trim(), action:f.get('action').trim() };
+  $$('.fld').forEach(x=>x.classList.remove('err'));
+  const bad = validate(d);
+  if (bad.length){ bad.forEach(n => form.elements[n].closest('.fld').classList.add('err')); form.elements[bad[0]].focus();
+    return toast(bad.includes('date') ? '발생일자는 2024~2026년 범위로 입력하세요' : '필수 항목(*)을 확인하세요'); }
+  d.min = Math.round(+d.min);
+  if (st.editId){
+    const i = store.items.findIndex(r=>r.id===st.editId); if (i>=0) store.items[i] = {...store.items[i], ...d};
+    toast('✅ 수정되었습니다'); endEdit();
+  } else {
+    if (store.sample){ store.items = []; store.sample = false; toast('샘플 데이터를 지우고 첫 실제 데이터를 저장했습니다'); }
+    else toast('✅ 추가되었습니다');
+    store.items.push({id:uid(), ...d});
+    const keepDate = d.date; form.reset(); form.elements.date.value = keepDate; form.elements.equip.focus();
+  }
+  save(); refreshLists(); renderTable();
+});
+function startEdit(id){
+  const r = store.items.find(x=>x.id===id); if (!r) return;
+  st.editId = id;
+  ['date','equip','elem','min','desc','action'].forEach(k => form.elements[k].value = r[k] ?? '');
+  $('#formCard').classList.add('editing-mode');
+  $('#submitBtn').textContent = '✓ 수정 저장'; $('#cancelBtn').hidden = false; $('#resetForm').hidden = true;
+  renderTable();
+  $('#formCard').scrollIntoView({behavior:'smooth', block:'start'});
+  setTimeout(()=>form.elements.date.focus({preventScroll:true}), 250);
+}
+function endEdit(){
+  st.editId = null; form.reset();
+  $('#formCard').classList.remove('editing-mode');
+  $('#submitBtn').textContent = '+ 추가'; $('#cancelBtn').hidden = true; $('#resetForm').hidden = false;
+  $$('.fld').forEach(x=>x.classList.remove('err'));
+  renderTable();
+}
+$('#cancelBtn').addEventListener('click', endEdit);
+
+/* ---------- 목록 ---------- */
+function renderTable(){
+  const yf = $('#tYear').value, q = $('#tSearch').value.trim().toLowerCase();
+  const rows = store.items.filter(r => (!yf || r.date.startsWith(yf)) &&
+      (!q || [r.equip,r.elem,r.desc,r.action,r.date].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => b.date.localeCompare(a.date));
+  $('#cnt').textContent = `${rows.length.toLocaleString()}건` + (rows.length!==store.items.length ? ` / 전체 ${store.items.length}건` : '');
+  $('#tbody').innerHTML = rows.length ? rows.map(r => `<tr class="${r.id===st.editId?'editing':''}">
+      <td>${esc(r.date)}</td><td>${esc(r.equip)}</td><td>${esc(r.elem)}</td><td class="n">${r.min}</td>
+      <td class="wrap-t">${esc(r.desc)}</td><td class="wrap-t">${esc(r.action)}</td>
+      <td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-edit="${r.id}">수정</button><button class="btn sm danger" data-del="${r.id}">삭제</button></div></td></tr>`).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:28px">${store.items.length?'검색 결과가 없습니다':'아직 입력된 고장 내역이 없습니다'}</td></tr>`;
+}
+$('#tbody').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  if (ed) startEdit(ed.dataset.edit);
+  if (dl){ const r = store.items.find(x=>x.id===dl.dataset.del);
+    if (!confirm(`${r.date} ${r.equip} / ${r.elem} 내역을 삭제할까요?`)) return;
+    store.items = store.items.filter(x=>x.id!==r.id); if (!store.items.length) store.sample=false;
+    if (st.editId===r.id) endEdit(); save(); refreshLists(); renderTable(); toast('삭제되었습니다'); }
+});
+$('#tYear').addEventListener('change', renderTable);
+$('#tSearch').addEventListener('input', renderTable);
+
+/* ---------- 가져오기 / 내보내기 ---------- */
+function normDate(s){
+  s = String(s).trim().replace(/[.\/]/g,'-').replace(/-$/,'');
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (!m) return null;
+  return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+}
+function parseDelimited(text){
+  const delim = text.includes('\t') ? '\t' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i=0;i<text.length;i++){ const ch = text[i];
+    if (q){ if (ch==='"'){ if (text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch; }
+    else if (ch==='"') q = true;
+    else if (ch===delim){ row.push(cur); cur=''; }
+    else if (ch==='\n' || ch==='\r'){ if (ch==='\r' && text[i+1]==='\n') i++; row.push(cur); rows.push(row); row=[]; cur=''; }
+    else cur += ch; }
+  if (cur || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+function importRows(rows){
+  let ok = 0, skip = 0; const add = [];
+  rows.forEach(c => {
+    const date = normDate(c[0]||''); const d = { date, equip:(c[1]||'').trim(), elem:(c[2]||'').trim(), min:String(c[3]||'').replace(/[^\d.]/g,''), desc:(c[4]||'').trim(), action:(c[5]||'').trim() };
+    if (!date || validate(d).length){ skip++; return; }
+    d.min = Math.round(+d.min); add.push({id:uid(), ...d}); ok++;
+  });
+  if (ok){ if (store.sample){ store.items=[]; store.sample=false; } store.items.push(...add); save(); refreshLists(); renderTable(); }
+  toast(`${ok}건 추가` + (skip?`, ${skip}줄 건너뜀(형식 오류/제목행)`:''));
+}
+const dlg = $('#pasteDlg');
+$('#pasteBtn').addEventListener('click', () => { $('#pasteArea').value=''; dlg.showModal(); });
+$('#pasteCancel').addEventListener('click', () => dlg.close());
+$('#pasteOk').addEventListener('click', () => { importRows(parseDelimited($('#pasteArea').value)); dlg.close(); });
+$('#fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; const text = (await f.text()).replace(/^﻿/,'');
+  if (f.name.endsWith('.json')){
+    try{ const d = JSON.parse(text); const items = (d.items||d).filter(r=>r.date&&r.equip&&r.elem);
+      if (!confirm(`백업 파일의 ${items.length}건으로 현재 데이터를 교체할까요?`)) return;
+      store = {items: items.map(r=>({...r, id:r.id||uid()})), sample:false}; save(); refreshLists(); renderTable(); toast(`${items.length}건 복원되었습니다`);
+    }catch(err){ toast('JSON 파일을 읽을 수 없습니다'); }
+  } else importRows(parseDelimited(text));
+  e.target.value = '';
+});
+function download(name, content, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], {type})); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+$('#exportCsv').addEventListener('click', () => {
+  if (!store.items.length) return toast('저장할 데이터가 없습니다');
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const lines = [['발생일자','설비','요소','고장시간(분)','고장내용','조치내용'].join(',')]
+    .concat([...store.items].sort((a,b)=>a.date.localeCompare(b.date)).map(r => [r.date,r.equip,r.elem,r.min,r.desc,r.action].map(q).join(',')));
+  download(`고장내역_${stamp()}.csv`, '﻿'+lines.join('\r\n'), 'text/csv;charset=utf-8');
+});
+$('#exportJson').addEventListener('click', () => download(`고장내역_백업_${stamp()}.json`, JSON.stringify(store, null, 1), 'application/json'));
+$('#clearAll').addEventListener('click', () => {
+  if (!store.items.length) return toast('삭제할 데이터가 없습니다');
+  if (!confirm(`전체 ${store.items.length}건을 모두 삭제할까요?\n(먼저 [백업] 저장을 권장합니다)`)) return;
+  store = {items:[], sample:false}; save(); endEdit(); refreshLists(); toast('전체 삭제되었습니다');
+});
+
+/* ---------- 샘플 데이터 (가상) ---------- */
+function makeSample(){
+  let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const pick = (arr, w) => { let r = rnd()*w.reduce((a,b)=>a+b,0); for (let i=0;i<arr.length;i++){ r-=w[i]; if (r<=0) return arr[i]; } return arr[0]; };
+  const eqW = [3,4,8,5,5,2,2,1], elW = [7,6,5,6,3,3,3,2,1];
+  const cnt = {2024:62, 2025:54, 2026:47};
+  const items = [];
+  YEARS.forEach(y => { for (let i=0;i<cnt[y];i++){
+    const mo = 1+Math.floor(rnd()*12), day = 1+Math.floor(rnd()*28);
+    const elem = pick(DEF_ELEM, elW);
+    const base = {'모터':90,'인버터/드라이브':70,'PLC/제어':40,'센서':25,'엔코더':35,'차단기/MCC':55,'케이블/배선':45,'솔레노이드/밸브':30,'기타':20}[elem];
+    items.push({id:uid(), date:`${y}-${String(mo).padStart(2,'0')}-${String(day).padStart(2,'0')}`, equip:pick(DEF_EQUIP, eqW), elem,
+      min: Math.round(base*(0.4+rnd()*1.6)*(y===2026?0.85:1)), desc:'(샘플) 가상 고장 내용', action:'(샘플) 가상 조치 내용'});
+  }});
+  return items;
+}
+$('#loadSample').addEventListener('click', () => { store = {items:makeSample(), sample:true}; save(); refreshLists(); renderTable(); renderDash(); toast('샘플 데이터를 불러왔습니다'); });
+$('#clearSample').addEventListener('click', () => { store = {items:[], sample:false}; save(); refreshLists(); renderTable(); renderDash(); toast('샘플 데이터를 지웠습니다'); });
+
+/* ---------- 시작 ---------- */
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if ($('#view-dash').classList.contains('on')) renderDash(); }, 150); });
+refreshLists(); renderTable(); renderDash();
+if (!store.items.length) go('dash');
+})();
+</script>
+</body>
+</html>
